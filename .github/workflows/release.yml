@@ -1,0 +1,61 @@
+name: Publish approved release
+
+on:
+  workflow_dispatch:
+    inputs:
+      preparation_run:
+        description: Successful Prepare release run ID
+        required: true
+        type: string
+      approval_sha256:
+        description: SHA256 of the reviewed manifest.json
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release-publication
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: release
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify the preparation run and approved bundle
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PREPARATION_RUN: ${{ inputs.preparation_run }}
+          APPROVAL: ${{ inputs.approval_sha256 }}
+        run: |
+          set -euo pipefail
+          [[ "$PREPARATION_RUN" =~ ^[0-9]+$ ]]
+          [[ "$APPROVAL" =~ ^[0-9a-f]{64}$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$PREPARATION_RUN" > "$RUNNER_TEMP/preparation.json"
+          python3 .github/check_run.py "$RUNNER_TEMP/preparation.json" "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/source-sha"
+          gh run download "$PREPARATION_RUN" --repo "$GITHUB_REPOSITORY" --name release-bundle --dir "$RUNNER_TEMP/release-bundle"
+          python3 .github/release.py verify --bundle "$RUNNER_TEMP/release-bundle" \
+            --approval "$APPROVAL" --repository "$GITHUB_REPOSITORY" --source-sha "$(cat "$RUNNER_TEMP/source-sha")"
+      - name: Publish the approved bytes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APPROVAL: ${{ inputs.approval_sha256 }}
+        run: |
+          set -euo pipefail
+          python3 .github/release.py publish --bundle "$RUNNER_TEMP/release-bundle" \
+            --approval "$APPROVAL" --execute | tee "$RUNNER_TEMP/publication.txt"
+      - name: Record result
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/publication.txt" ]; then
+            cat "$RUNNER_TEMP/publication.txt" >> "$GITHUB_STEP_SUMMARY"
+          fi

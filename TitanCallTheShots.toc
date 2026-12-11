@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: Titan Panel [Call the Shots]
+## Notes: Raid markers, world markers and pings in a popout from the Titan Panel bar, in combat too.
+## Author: rambomst
+## Version: @project-version@
+## Dependencies: Titan
+## OptionalDeps: TitanArranger
+## SavedVariables: TitanCallTheShotsDB
+## IconTexture: Interface\TargetingFrame\UI-RaidTargetingIcon_8
+
+Locale.lua
+Popout.lua
+Aim.lua
+Overlay.lua
+Plugin.lua
+Core.lua

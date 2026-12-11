@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_call:
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out Titan Panel Arranger
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Rambomst/titan-arranger
+          ref: b68a32838a765e554f1ba0ee0a740ec24a8348ed # v1.1.0
+          path: .ci/titan-arranger
+          persist-credentials: false
+      - name: Install LuaJIT
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends luajit
+      # forever_sim at the cjber/forever-core commit tests/forever_sim.txt pins, with the Blizzard UI source and client
+      # tables it runs against, and the Titan Panel release tests/titan.txt pins, all fetched at test time and never
+      # committed.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/titancalltheshots-sim/forever-core
+            ~/.cache/titancalltheshots-sim/sim
+            ~/.cache/titancalltheshots-sim/titan
+          key: forever-sim-${{ hashFiles('tests/forever_sim.txt', 'tests/titan.txt') }}
+      - name: Fetch forever_sim
+        run: tests/sim.sh
+      - name: Fetch Titan Panel
+        run: tests/titan.sh
+      - name: Run the tests
+        env:
+          TITANARRANGER_DIR: ${{ github.workspace }}/.ci/titan-arranger
+        run: tests/run.sh
+      - name: Test release tooling
+        run: python3 -m unittest discover -s .github/tests -v

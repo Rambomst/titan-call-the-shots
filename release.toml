@@ -1,0 +1,12 @@
+schema = 1
+name = "Titan Panel [Call the Shots]"
+repository = "Rambomst/titan-call-the-shots"
+changelog = "CHANGELOG.md"
+
+[package]
+folder = "TitanCallTheShots"
+suffix = "-forever"
+files = ["TitanCallTheShots.toc", "Aim.lua", "Bindings.xml", "Core.lua", "Locale.lua", "Overlay.lua", "Plugin.lua", "Popout.lua", "LICENSE"]
+toc = "TitanCallTheShots.toc"
+flavor = "forever"
+interface = 16001
